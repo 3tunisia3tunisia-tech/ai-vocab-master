@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI開発語彙マスター</title>
+    <meta name="theme-color" content="#1f8a5b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="語彙マスター" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          registrations.forEach((registration) => registration.unregister());
+        });
+      }
+      if ("caches" in window) {
+        caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+      }
+    </script>
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark">A</span>
+        <div>
+          <h1>AI開発語彙マスター</h1>
+          <p>未修得を潰して、開発会話に使える語彙へ</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" id="resetButton" type="button" aria-label="進捗をリセット">↺</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="overview">
+        <div class="progress-panel">
+          <div class="progress-ring" aria-label="総修得率">
+            <svg viewBox="0 0 120 120" role="img">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-value" id="ringValue" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div>
+              <strong id="masteryPercent">0%</strong>
+              <span>総修得率</span>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div><span id="knownCount">0</span><small>修得以上</small></div>
+            <div><span id="dueCount">0</span><small>今日の復習</small></div>
+            <div><span id="weakCount">0</span><small>未修得</small></div>
+            <div><span id="streakCount">0</span><small>連続日数</small></div>
+          </div>
+        </div>
+
+        <div class="session-panel">
+          <div>
+            <p class="eyebrow">今日やること</p>
+            <h2 id="sessionTitle">未修得と復習期限の用語から開始</h2>
+            <p id="sessionNote">学ぶゾーンで確認し、テストは苦手語から8択で出題します。</p>
+          </div>
+            <div class="session-actions">
+              <button class="secondary-button" id="learnButton" type="button">学ぶ</button>
+              <button class="primary-button" id="startButton" type="button">確認テスト</button>
+              <button class="dark-button" id="finalTestButton" type="button" disabled>終了判定</button>
+            </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="sidebar" aria-label="ステージ">
+          <div class="sidebar-head">
+            <h2>ステージ</h2>
+            <button class="text-button" id="reviewButton" type="button">苦手テスト</button>
+          </div>
+          <div class="stage-list" id="stageList"></div>
+        </aside>
+
+        <section class="study-area">
+          <div class="toolbar">
+            <label class="search-box">
+              <span>⌕</span>
+              <input id="searchInput" type="search" placeholder="用語を検索" />
+            </label>
+            <div class="segmented" role="tablist" aria-label="表示切替">
+              <button class="active" data-view="learn" type="button">学ぶ</button>
+              <button data-view="quiz" type="button">テスト</button>
+              <button data-view="terms" type="button">用語一覧</button>
+              <button data-view="map" type="button">弱点</button>
+            </div>
+          </div>
+
+          <div class="view active" id="learnView">
+            <div class="learn-head">
+              <div>
+                <p class="eyebrow">学ぶゾーン</p>
+                <h2 id="learnTitle">ステージの用語を確認</h2>
+              </div>
+              <button class="primary-button" id="stageTestButton" type="button">このステージをテスト</button>
+            </div>
+            <div class="learn-grid" id="learnGrid"></div>
+          </div>
+
+          <div class="view" id="quizView">
+            <article class="quiz-card">
+              <div class="quiz-meta">
+                <span id="quizStage">Stage</span>
+                <span id="quizStatus">1 / 100</span>
+              </div>
+              <div class="test-progress" aria-label="テスト進捗">
+                <span id="testProgressBar"></span>
+              </div>
+              <p class="question-label" id="questionLabel">意味に合う用語を選んでください</p>
+              <h2 id="questionText">この内容に合う用語は？</h2>
+              <div class="question-context">
+                <div class="concept-visual" id="quizVisual" aria-hidden="true"></div>
+                <div class="context-stack">
+                  <section class="context-card">
+                    <span>説明</span>
+                    <p id="questionDefinition"></p>
+                  </section>
+                  <section class="context-card">
+                    <span>未経験者向けの例え</span>
+                    <p id="questionAnalogy"></p>
+                  </section>
+                </div>
+              </div>
+              <p class="choice-note">8個の候補から正しい用語を選んでください。</p>
+              <div class="choices" id="choices"></div>
+              <div class="answer-panel" id="answerPanel" hidden>
+                <div>
+                  <h3 id="answerTitle"></h3>
+                  <p class="reading" id="answerReading"></p>
+                  <p id="answerDescription"></p>
+                  <p class="example" id="answerExample"></p>
+                </div>
+                <div class="answer-actions">
+                  <button class="primary-button" id="nextButton" type="button">次へ</button>
+                </div>
+              </div>
+            </article>
+            <article class="result-card" id="resultCard" hidden>
+              <p class="eyebrow" id="resultType">確認テスト</p>
+              <h2 id="resultTitle"></h2>
+              <div class="result-score">
+                <strong id="resultScore"></strong>
+                <span id="resultDetail"></span>
+              </div>
+              <div class="result-grid">
+                <div><span id="resultPassStreak"></span><small>連続合格</small></div>
+                <div><span id="resultWrongCount"></span><small>今回の不正解</small></div>
+              </div>
+              <div class="result-actions">
+                <button class="secondary-button" id="reviewWrongButton" type="button">間違えた用語を復習</button>
+                <button class="primary-button" id="retryTestButton" type="button">もう一度テスト</button>
+              </div>
+              <div class="weakness-panel">
+                <h2>間違えた用語</h2>
+                <div id="resultWrongTerms"></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="view" id="termsView">
+            <div class="term-grid" id="termGrid"></div>
+          </div>
+
+          <div class="view" id="mapView">
+            <div class="weakness-panel">
+              <h2>弱点カテゴリ</h2>
+              <div id="categoryBars"></div>
+            </div>
+            <div class="weakness-panel">
+              <h2>次に潰す用語</h2>
+              <div id="weakTerms"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="./beginner-content.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
